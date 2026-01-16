@@ -10,8 +10,14 @@ local buttons = nil
 local function newNotification(screenGui : ScreenGui, forcedParent : Object, v : SharedTable, info : SharedTable, msg : string)
 	pcall(function()
 		task.spawn(function()
-			local newFrame = Instance.new("Frame", (forcedParent == nil and screenGui or forcedParent ~= nil and forcedParent))
-
+			if not plr.PlayerGui:FindFirstChild("Notifications") then
+				local g = Instance.new("ScreenGui", plr.PlayerGui);
+				
+				g.Name = "Notifications";
+			end
+			
+			local newFrame = Instance.new("Frame", plr.PlayerGui:WaitForChild("Notifications"))
+			
 			newFrame.Size = UDim2.new(0.3, 0, 0.1, 0)
 			newFrame.Position = UDim2.new(1, 0, 0.1 * (#forcedParent:GetChildren()), 0)
 			newFrame.Name = "MainFrame";
@@ -78,21 +84,28 @@ end
 
 -- // BUTTONS \\ --
 
+local buttonsClicked = {
+	[1] = false;
+	[2] = false;
+	[3] = false;
+	[4] = false;
+	[5] = false;
+}
+
 buttons = {
 	[1] = {		
 		Index = 1,
 		Name = "Entity Warner",
 		Description = "Warns entities that appear!";
-		IsClicked = false;
 		OnClicked = function()
 			local e
 			local f
 			
 			task.wait()
 
-			if buttons[1]["IsClicked"] == true then
+			if buttonsClicked[1] == false then
 				e = workspace:WaitForChild("Entities").ChildAdded:Connect(function(ent : Model)
-					newNotification(nil, plr.PlayerGui:WaitForChild("ExploitGui", math.huge):WaitForChild("Notifications", math.huge), buttons["1"], {
+					newNotification(nil, plr.PlayerGui:WaitForChild("Notifications"), buttons["1"], {
 						["TimeToRemove"] = 2;
 						["TimeToGoAway"] = 2;
 					}, tostring(ent.Name.." has appeared!"))
@@ -101,7 +114,7 @@ buttons = {
 				end);
 				
 				f = workspace:WaitForChild("Entities").ChildRemoved:Connect(function(ent : Model)
-					newNotification(nil, plr.PlayerGui:WaitForChild("ExploitGui", math.huge):WaitForChild("Notifications", math.huge), buttons["1"], {
+					newNotification(nil, plr.PlayerGui:WaitForChild("Notifications"), buttons["1"], {
 						["TimeToRemove"] = 2;
 						["TimeToGoAway"] = 2;
 					}, tostring(ent.Name.." has despawned."))
@@ -134,7 +147,7 @@ buttons = {
 		OnClicked = function()
 			task.wait()
 			
-			if buttons[2]["IsClicked"] == true then
+			if buttonsClicked[2] == true then
 				game:GetService("TweenService"):Create(game:GetService("Lighting"), TweenInfo.new(1), {Brightness = 3, ExposureCompensation = 0, ClockTime = 12}):Play()
 				
 				task.wait(1)
@@ -146,7 +159,7 @@ buttons = {
 						game:GetService("Lighting").ExposureCompensation = 0;
 						game:GetService("Lighting").ClockTime = 12;
 						task.wait()
-					until buttons[2]["IsClicked"] == false
+					until buttonsClicked[2] == false
 				end)
 			else
 				game:GetService("TweenService"):Create(game:GetService("Lighting"), TweenInfo.new(1), {Brightness = 0, ExposureCompensation = -3, ClockTime = 18.5}):Play()
@@ -160,7 +173,7 @@ buttons = {
 						game:GetService("Lighting").ExposureCompensation = -3;
 						game:GetService("Lighting").ClockTime = 18.5;
 						task.wait()
-					until buttons[2]["IsClicked"] == true
+					until buttonsClicked[2] == true
 				end)
 			end
 		end,
@@ -174,7 +187,7 @@ buttons = {
 		OnClicked = function()
 			local og_pos
 			
-			if buttons[3]["IsClicked"] == true then
+			if buttonsClicked[3] == true then
 				task.spawn(function()
 					repeat
 						pcall(function()
@@ -224,7 +237,7 @@ buttons = {
 						end)
 						
 						task.wait()
-					until buttons[3]["IsClicked"] == false
+					until buttonsClicked[3] == false
 				end)
 			end
 		end,
@@ -244,7 +257,7 @@ buttons = {
 		},
 		
 		OnClicked = function()
-			if buttons[4]["IsClicked"] == true then
+			if buttonsClicked[4] == true then
 				pcall(function()
 					repeat
 						task.wait()
@@ -265,7 +278,8 @@ buttons = {
 		Name = "Dex ++ Explorer";
 		Description = "Dex ++ Explorer (You see the roblox studio explorer, yea that one).";
 		OnClicked = function()
-			newNotification(nil, plr.PlayerGui:WaitForChild("ExploitGui"):WaitForChild("Notifications"), nil, nil, "Loading Dex ++, this may take a while ...")
+			newNotification(nil, plr.PlayerGui:WaitForChild("Notifications"), nil, nil, "Loading Dex ++, this may take a while ...")
+			task.wait()
 			
 			pcall(function()
 				loadstring(game:HttpGet("https://gist.githubusercontent.com/BROgenesis/958c1fee7d8ad100da7f7d020d5d67f3/raw/8dc95caca1b46aa9f4d9dd2433f6be3d9bc69e45/Dex++"))()
@@ -302,7 +316,6 @@ end)
 msg.Text = "Loading... Please wait!"
 
 repeat task.wait() until game:IsLoaded()
-task.wait(10)
 
 if msg then
 	msg:Destroy()
@@ -412,11 +425,13 @@ pcall(function()
 					plr.Character.PrimaryPart = plr.Character:WaitForChild("HumanoidRootPart");
 					task.wait()
 					
-					if v["IsClicked"] then
-						v["IsClicked"] = not v["IsClicked"]
-					end
-					
-					v["OnClicked"]()
+					task.spawn(function()
+						pcall(function()
+							if v["OnClicked"] then
+								newNotification(screenGui, plr.PlayerGui:WaitForChild("Notifications"), v, nil, nil)
+							end
+						end)
+					end)
 					
 					task.spawn(function()
 						if not button:FindFirstChild("EnabledStroke") then
@@ -443,23 +458,15 @@ pcall(function()
 							end
 						end
 					end)
-
-					task.spawn(function()
-						pcall(function()
-							if v["IsClicked"] then
-								if not screenGui:FindFirstChild("Notifications") then
-									local gui = Instance.new("ScreenGui", screenGui)
-
-									gui.Name = "Notifications";
-									gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
-									gui.ResetOnSpawn = false;
-
-									newNotification(screenGui, gui, v)
-								else
-									newNotification(screenGui, screenGui:WaitForChild("Notifications"), v)
-								end
-							end
-						end)
+					
+					if v["IsClicked"] then
+						v["IsClicked"] = not v["IsClicked"]
+					end
+					
+					buttonsClicked[tonumber(v["Index"])] = not buttonsClicked[tonumber(v["Index"])]
+					
+					pcall(function()
+						v["OnClicked"]()
 					end)
 				end)
 				
