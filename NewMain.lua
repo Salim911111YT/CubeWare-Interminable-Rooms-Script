@@ -7,20 +7,41 @@ local buttons = nil
 
 -- // NOTIFICATION HANDLER \\
 
-function newNotification(screenGui : ScreenGui, forcedParent : Object, v : SharedTable, info : SharedTable, msg : string)
+
+-- // BUTTONS \\ --
+
+local buttonsClicked = {
+	[1] = false;
+	[2] = false;
+	[3] = false;
+	[4] = false;
+	[5] = false;
+}
+
+local function newNotification(forcedParent : Object, v : SharedTable, info : SharedTable, msg : string)
 	pcall(function()
 		task.spawn(function()
-			if not plr.PlayerGui:FindFirstChild("Notifications") then
-				local g = Instance.new("ScreenGui", plr.PlayerGui);
-				
-				g.Name = "Notifications";
-			end
-			
+			repeat 
+				if not plr.PlayerGui:FindFirstChild("Notifications") then
+					local g = Instance.new("ScreenGui", plr.PlayerGui);
+
+					g.Name = "Notifications";
+				end
+
+				task.wait() 
+			until plr.PlayerGui:FindFirstChild("Notifications")
+
 			local newFrame = Instance.new("Frame", plr.PlayerGui:WaitForChild("Notifications"))
-			
-			newFrame.Size = UDim2.new(0.3, 0, 0.1, 0)
-			newFrame.Position = UDim2.new(1, 0, 0.1 * (#forcedParent:GetChildren()), 0)
-			newFrame.Name = "MainFrame";
+
+			if forcedParent ~= nil then
+				newFrame.Size = UDim2.new(0.3, 0, 0.1, 0)
+				newFrame.Position = UDim2.new(1, 0, (0.1 * #forcedParent:GetChildren()), 0)
+				newFrame.Name = "MainFrame";
+			else
+				newFrame.Size = UDim2.new(0.3, 0, 0.1, 0)
+				newFrame.Position = UDim2.new(1, 0, (0.1 * #plr.PlayerGui:WaitForChild("Notifications"):GetChildren()), 0)
+				newFrame.Name = "MainFrame";
+			end
 
 			local textLabel = Instance.new("TextLabel", newFrame);
 
@@ -35,15 +56,27 @@ function newNotification(screenGui : ScreenGui, forcedParent : Object, v : Share
 			local textLabel2 = Instance.new("TextLabel", newFrame);
 
 			textLabel2.Name = "_Text";
-			textLabel2.Text = (msg == nil and (v["IsClicked"] == true and "Enabled" or v["IsClicked"] == false and "Disabled").." "..tostring(v["Name"]) or msg ~= nil and tostring(msg));
+
+			if msg == nil then
+				if v["Index"] then
+					if buttonsClicked[tonumber(v["Index"])] == false then
+						textLabel2.Text = "Enabled "..tostring(v["Name"])
+					else
+						textLabel2.Text = "Disabled "..tostring(v["Name"])
+					end
+				end
+			else
+				textLabel2.Text = tostring(msg)
+			end
+
 			textLabel2.Size = UDim2.new(1, 0, 0.6, 0);
 			textLabel2.Position = UDim2.new(0, 0, 0.4, 0);
 			textLabel2.TextScaled = true;
 			textLabel2.TextStrokeTransparency = 0;
 			textLabel2.BackgroundTransparency = 1;
-			
+
 			local removeButton = Instance.new("TextButton", newFrame);
-			
+
 			removeButton.Size = UDim2.new(1, 0, 1, 0);
 			removeButton.Position = UDim2.new(0, 0, 0, 0);
 			removeButton.AnchorPoint = Vector2.zero;
@@ -53,24 +86,24 @@ function newNotification(screenGui : ScreenGui, forcedParent : Object, v : Share
 
 			Instance.new("UICorner", newFrame) -- Add rounder corners
 
-			game:GetService("TweenService"):Create(newFrame, TweenInfo.new(0.25), {Position = UDim2.new(0.7, 0, (0.75 - (0.1 * #forcedParent:GetChildren())), 0)}):Play()
-			
+			game:GetService("TweenService"):Create(newFrame, TweenInfo.new(0.25), {Position = UDim2.new(0.7, 0, (0.75 - (0.1 * #plr.PlayerGui:WaitForChild("Notifications"):GetChildren())), 0)}):Play()
+
 			removeButton.MouseButton1Down:Connect(function()
 				game:GetService("TweenService"):Create(newFrame, TweenInfo.new(0.25), {Size = UDim2.new(0, 0, 0, 0)}):Play()
-				
+
 				delay(0.25, function()
 					newFrame:Destroy()
 				end)
 			end)
 
-			forcedParent.ChildRemoved:Connect(function()
+			plr.PlayerGui:WaitForChild("Notifications").ChildRemoved:Connect(function()
 				task.spawn(function()
 					game:GetService("TweenService"):Create(newFrame, TweenInfo.new(0.25), {Position = newFrame.Position + UDim2.new(0, 0, 0.1, 0)}):Play()
-					
+
 					delay(0.5, function()
 						if (newFrame.Position.Height.Scale >= 0.95) then
 							game:GetService("TweenService"):Create(newFrame, TweenInfo.new(0.25), {Size = UDim2.new(0, 0, 0, 0)}):Play()
-							
+
 							delay(0.25, function()
 								newFrame:Destroy()
 							end)
@@ -81,16 +114,6 @@ function newNotification(screenGui : ScreenGui, forcedParent : Object, v : Share
 		end)
 	end)
 end
-
--- // BUTTONS \\ --
-
-local buttonsClicked = {
-	[1] = false;
-	[2] = false;
-	[3] = false;
-	[4] = false;
-	[5] = false;
-}
 
 buttons = {
 	[1] = {		
@@ -105,7 +128,7 @@ buttons = {
 
 			if buttonsClicked[1] == false then
 				e = workspace:WaitForChild("Entities").ChildAdded:Connect(function(ent : Model)
-					newNotification(nil, plr.PlayerGui:WaitForChild("Notifications"), buttons["1"], {
+					newNotification(nil, buttons["1"], {
 						["TimeToRemove"] = 2;
 						["TimeToGoAway"] = 2;
 					}, tostring(ent.Name.." has appeared!"))
@@ -114,7 +137,7 @@ buttons = {
 				end);
 				
 				f = workspace:WaitForChild("Entities").ChildRemoved:Connect(function(ent : Model)
-					newNotification(nil, plr.PlayerGui:WaitForChild("Notifications"), buttons["1"], {
+					newNotification(nil, buttons["1"], {
 						["TimeToRemove"] = 2;
 						["TimeToGoAway"] = 2;
 					}, tostring(ent.Name.." has despawned."))
@@ -191,47 +214,51 @@ buttons = {
 				task.spawn(function()
 					repeat
 						pcall(function()
-							for _, v in pairs(workspace:WaitForChild("Entities"):GetChildren()) do
-								if v:IsA("Model") then
-									if v.Name == "Noah" then
-										for _, y in pairs(v:GetDescendants()) do
-											if y:IsA("Sound") then
-												y:Stop()
-											elseif y:IsA("ParticleEmitter") or y:IsA("BillboardGui") then
-												y.Enabled = false;
+							if workspace:FindFirstChild("Entities") then
+								if workspace:WaitForChild("Entities"):FindFirstChild("Noah") then
+									for _, v in pairs(workspace:WaitForChild("Entities"):GetChildren()) do
+										if v:IsA("Model") then
+											if v.Name == "Noah" then
+												for _, y in pairs(v:GetDescendants()) do
+													if y:IsA("Sound") then
+														y:Stop()
+													elseif y:IsA("ParticleEmitter") or y:IsA("BillboardGui") then
+														y.Enabled = false;
+													end
+												end
 											end
 										end
 									end
-								end
-							end
-							
-							if (plr.Character.PrimaryPart.Position - workspace:WaitForChild("Entities"):WaitForChild("Noah"):WaitForChild("HumanoidRootPart").Position).Magnitude <= 20 then
-								og_pos = plr.Character.PrimaryPart.Position
-								
-								plr.Character.PrimaryPart.CFrame += Vector3.new(0, 10000, 0);
-								
-								local part = Instance.new("Part", workspace);
-								
-								part.Size = Vector3.new(2048, 1, 2048);
-								part.Position = plr.Character.PrimaryPart.Position - Vector3.new(0, 5, 0);
-								part.Transparency = 1;
-								part.Anchored = true;
-								part.Name = "AntiNoahPlatform"
-								
-								local e = Instance.new("StringValue", part);
-								
-								e.Name = "Message from CubeWare (Check Value)";
-								e.Value = "Noah is not allowed here. But you are :)"
-								
-								repeat
-									og_pos = plr.Character.PrimaryPart.Position - Vector3.new(0, 10000, 0)
-									task.wait() 
-								until (og_pos - workspace:WaitForChild("Entities"):WaitForChild("Noah"):WaitForChild("HumanoidRootPart").Position).Magnitude > 20
-								
-								plr.Character.PrimaryPart.CFrame -= Vector3.new(0, 10000, 0)
-								
-								if part then
-									part:Destroy()
+
+									if (plr.Character.PrimaryPart.Position - workspace:WaitForChild("Entities"):WaitForChild("Noah"):WaitForChild("HumanoidRootPart").Position).Magnitude <= 20 then
+										og_pos = plr.Character.PrimaryPart.Position
+
+										plr.Character.PrimaryPart.CFrame += Vector3.new(0, 10000, 0);
+
+										local part = Instance.new("Part", workspace);
+
+										part.Size = Vector3.new(2048, 1, 2048);
+										part.Position = plr.Character.PrimaryPart.Position - Vector3.new(0, 5, 0);
+										part.Transparency = 1;
+										part.Anchored = true;
+										part.Name = "AntiNoahPlatform"
+
+										local e = Instance.new("StringValue", part);
+
+										e.Name = "Message from CubeWare (Check Value)";
+										e.Value = "Noah is not allowed here. But you are :)"
+
+										repeat
+											og_pos = plr.Character.PrimaryPart.Position - Vector3.new(0, 10000, 0)
+											task.wait() 
+										until (og_pos - workspace:WaitForChild("Entities"):WaitForChild("Noah"):WaitForChild("HumanoidRootPart").Position).Magnitude > 20
+
+										plr.Character.PrimaryPart.CFrame -= Vector3.new(0, 10000, 0)
+
+										if part then
+											part:Destroy()
+										end
+									end
 								end
 							end
 						end)
@@ -278,7 +305,10 @@ buttons = {
 		Name = "Dex ++ Explorer";
 		Description = "Dex ++ Explorer (You see the roblox studio explorer, yea that one).";
 		OnClicked = function()
-			newNotification(nil, plr.PlayerGui:WaitForChild("Notifications"), nil, nil, "Loading Dex ++, this may take a while ...")
+			newNotification(nil, buttons["5"], {
+				["TimeToRemove"] = 2;
+				["TimeToGoAway"] = 2;
+			}, "Loading Dex ++ (This might take a while)")
 			task.wait()
 			
 			pcall(function()
@@ -301,7 +331,7 @@ task.spawn(function()
 				g.Name = "GlobalNotifications"
 			end
 			
-			newNotification(nil, plr.PlayerGui:WaitForChild("GlobalNotifications"), nil, nil, "Invalid place id. Now teleporting ...")
+			newNotification(nil, nil, nil, "Invalid place id. Now teleporting ...")
 		end)
 
 		task.wait(3)
@@ -428,33 +458,35 @@ pcall(function()
 					task.spawn(function()
 						pcall(function()
 							if v["OnClicked"] then
-								newNotification(screenGui, plr.PlayerGui:WaitForChild("Notifications"), v, nil, nil)
+								newNotification(nil, v, nil, nil, nil)
 							end
 						end)
 					end)
 					
 					task.spawn(function()
-						if not button:FindFirstChild("EnabledStroke") then
-							local UIStroke = Instance.new("UIStroke", button);
+						if v["IsClicked"] then
+							if not button:FindFirstChild("EnabledStroke") then
+								local UIStroke = Instance.new("UIStroke", button);
 
-							UIStroke.Name = "EnabledStroke"
-							UIStroke.Color = Color3.new(1, 0, 0);
-							UIStroke.Thickness = 0;
-							UIStroke.Transparency = 0.6;
-							UIStroke.BorderStrokePosition = Enum.BorderStrokePosition.Outer;
-							UIStroke.LineJoinMode = Enum.LineJoinMode.Round;
-							UIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
+								UIStroke.Name = "EnabledStroke"
+								UIStroke.Color = Color3.new(1, 0, 0);
+								UIStroke.Thickness = 0;
+								UIStroke.Transparency = 0.6;
+								UIStroke.BorderStrokePosition = Enum.BorderStrokePosition.Outer;
+								UIStroke.LineJoinMode = Enum.LineJoinMode.Round;
+								UIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 
-							game:GetService("TweenService"):Create(UIStroke, TweenInfo.new(0.3), {Thickness = 5}):Play()
-						else
-							if button:FindFirstChild("EnabledStroke") then
-								game:GetService("TweenService"):Create(button:FindFirstChild("EnabledStroke"), TweenInfo.new(0.3), {Thickness = 0}):Play()
+								game:GetService("TweenService"):Create(UIStroke, TweenInfo.new(0.3), {Thickness = 5}):Play()
+							else
+								if button:FindFirstChild("EnabledStroke") then
+									game:GetService("TweenService"):Create(button:FindFirstChild("EnabledStroke"), TweenInfo.new(0.3), {Thickness = 0}):Play()
 
-								delay(0.3, function()
-									pcall(function()
-										button:FindFirstChild("EnabledStroke"):Destroy()
+									delay(0.3, function()
+										pcall(function()
+											button:FindFirstChild("EnabledStroke"):Destroy()
+										end)
 									end)
-								end)
+								end
 							end
 						end
 					end)
